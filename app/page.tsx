@@ -1,0 +1,166 @@
+﻿"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { MonthlyDashboard } from "@/components/monthly-dashboard";
+import { SectorCard } from "@/components/sector-card";
+import { WeekNavigator } from "@/components/week-navigator";
+import { buildInitialMetrics, sectorConfigs } from "@/lib/default-data";
+import { getMonthRange, getWeekRange, shiftWeek, toISODate } from "@/lib/date";
+import { loadMetricsForWeek, loadMonthlySummary } from "@/lib/storage";
+import { MonthlyFrenteSummary, MonthlySectorSummary, MonthlyWeekSummary, WeekMetric } from "@/types/dashboard";
+
+const buildRowsForSetor = (metrics: WeekMetric[], setor: WeekMetric["setor"]) =>
+  metrics.filter((row) => row.setor === setor);
+
+const getPercent = (programados: number, realizados: number): number => {
+  if (programados <= 0) return 0;
+  return Math.round((realizados / programados) * 100);
+};
+
+export default function HomePage() {
+  const [anchorDate, setAnchorDate] = useState(new Date());
+  const [metrics, setMetrics] = useState<WeekMetric[]>(buildInitialMetrics());
+  const [monthlyWeeks, setMonthlyWeeks] = useState<MonthlyWeekSummary[]>([]);
+  const [monthlySectors, setMonthlySectors] = useState<MonthlySectorSummary[]>([]);
+  const [monthlyFrentes, setMonthlyFrentes] = useState<MonthlyFrenteSummary[]>([]);
+  const [status, setStatus] = useState<string>("Carregando dados automaticos...");
+
+  const weekRange = useMemo(() => getWeekRange(anchorDate), [anchorDate]);
+  const monthRange = useMemo(() => getMonthRange(anchorDate), [anchorDate]);
+
+  const weekStart = toISODate(weekRange.start);
+  const weekEnd = toISODate(weekRange.end);
+  const monthStart = toISODate(monthRange.start);
+  const monthEnd = toISODate(monthRange.end);
+
+  const monthLabel = weekRange.start.toLocaleString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+  const weekStartDisplay = weekRange.start.toLocaleDateString("pt-BR");
+
+  useEffect(() => {
+    let mounted = true;
+
+    const run = async () => {
+      try {
+        setStatus("Atualizando snapshot semanal automatico...");
+
+        const baseRows = buildInitialMetrics();
+        const loaded = await loadMetricsForWeek(weekStart, weekEnd, monthLabel, baseRows);
+        const monthly = await loadMonthlySummary(monthStart, monthEnd);
+
+        if (mounted) {
+          setMetrics(loaded);
+          setMonthlyWeeks(monthly.weeks);
+          setMonthlySectors(monthly.sectors);
+          setMonthlyFrentes(monthly.frentes);
+          setStatus(`Semana ${weekStartDisplay} sincronizada automaticamente com o snapshot.`);
+        }
+      } catch (error) {
+        if (mounted) {
+          setStatus(
+            `Falha ao sincronizar semana ${weekStartDisplay}: ${
+              error instanceof Error ? error.message : "erro desconhecido"
+            }`,
+          );
+        }
+      }
+    };
+
+    run();
+
+    return () => {
+      mounted = false;
+    };
+  }, [weekStart, weekEnd, weekStartDisplay, monthLabel, monthStart, monthEnd]);
+
+  const totalProgramados = metrics.reduce((acc, row) => acc + row.programados, 0);
+  const totalRealizados = metrics.reduce((acc, row) => acc + row.realizados, 0);
+  const totalProgramadosPecas = metrics.reduce((acc, row) => acc + row.programadosPecas, 0);
+  const totalRealizadosPecas = metrics.reduce((acc, row) => acc + row.realizadosPecas, 0);
+  const totalPercent = getPercent(totalProgramados, totalRealizados);
+
+  const insights = useMemo(() => {
+    const melhorSemana =
+      monthlyWeeks.length > 0
+        ? [...monthlyWeeks].sort((a, b) => {
+            if (b.percentual !== a.percentual) return b.percentual - a.percentual;
+            return a.weekStart.localeCompare(b.weekStart);
+          })[0]
+        : null;
+
+    const piorSemana =
+      monthlyWeeks.length > 0
+        ? [...monthlyWeeks].sort((a, b) => {
+            if (a.percentual !== b.percentual) return a.percentual - b.percentual;
+            return a.weekStart.localeCompare(b.weekStart);
+          })[0]
+        : null;
+
+    const setoresSemRealizacao = monthlySectors
+      .filter((sector) => sector.programados > 0 && sector.realizados === 0)
+      .map((sector) => sector.title);
+
+    return {
+      melhorSemana,
+      piorSemana,
+      setoresSemRealizacao,
+    };
+  }, [monthlyWeeks, monthlySectors]);
+
+  return (
+    <main className="container">
+      <section className="topbar">
+        <div />
+        <WeekNavigator
+          range={weekRange}
+          onPrev={() => setAnchorDate((date) => shiftWeek(date, -1))}
+          onNext={() => setAnchorDate((date) => shiftWeek(date, 1))}
+        />
+      </section>
+
+      <section className="dashboard-layout">
+        <aside className="summary-panel">
+          <header>
+            <h1>Resumo semanal</h1>
+            <p>War room semanal</p>
+          </header>
+
+          <article>
+            <h2>Programado</h2>
+            <strong>{`${totalProgramados.toFixed(1)} m³ | ${totalProgramadosPecas} pç`}</strong>
+          </article>
+
+          <article>
+            <h2>Realizado</h2>
+            <strong>{`${totalRealizados.toFixed(1)} m³ | ${totalRealizadosPecas} pç`}</strong>
+          </article>
+
+          <article>
+            <h2>Percentual Geral</h2>
+            <strong>{`${totalPercent}%`}</strong>
+          </article>
+
+          <p className="status">{status}</p>
+        </aside>
+
+        <div className="main-panel">
+          <section className="sector-grid">
+            {sectorConfigs.map((config) => (
+              <SectorCard key={config.key} config={config} rows={buildRowsForSetor(metrics, config.key)} />
+            ))}
+          </section>
+
+          <MonthlyDashboard
+            weeks={monthlyWeeks}
+            sectors={monthlySectors}
+            frentes={monthlyFrentes}
+            insights={insights}
+            monthLabel={monthLabel}
+          />
+        </div>
+      </section>
+    </main>
+  );
+}
