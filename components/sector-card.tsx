@@ -78,11 +78,11 @@ export const SectorCard = ({ config, rows }: SectorCardProps) => {
       </div>
 
       <div className="totals-grid">
-        <div>
+        <div className="totals-grid-item">
           <span>Total Programado</span>
           <strong>{`${totalProgramados.toFixed(1)} m³ | ${totalProgramadosPecas} pç`}</strong>
         </div>
-        <div>
+        <div className="totals-grid-item">
           <span>Total Realizado</span>
           <strong>{`${totalRealizados.toFixed(1)} m³ | ${totalRealizadosPecas} pç`}</strong>
         </div>

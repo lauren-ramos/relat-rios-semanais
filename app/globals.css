@@ -146,7 +146,7 @@ body {
   padding: 10px 8px 10px;
   display: grid;
   gap: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid #9bb7ef;
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -157,8 +157,8 @@ body {
 
 .sector-card-link:hover {
   transform: translateY(-2px);
-  border-color: #c8d4f5;
-  box-shadow: 0 10px 24px rgba(63, 124, 255, 0.12);
+  border-color: #9bb7ef;
+  box-shadow: 0 12px 26px rgba(63, 124, 255, 0.16);
 }
 
 .sector-title {
@@ -166,6 +166,7 @@ body {
   text-align: center;
   font-size: 18px;
   font-weight: 600;
+  color: #213250;
 }
 
 .chart-shell {
@@ -217,6 +218,7 @@ body {
   padding: 10px 10px 12px;
   display: grid;
   gap: 8px;
+  border: 1px solid #9bb7ef;
 }
 
 .monthly-header h2 {
@@ -242,7 +244,7 @@ body {
 .monthly-panel-item {
   display: grid;
   gap: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid #9bb7ef;
   border-radius: 10px;
   padding: 8px;
   background: #f6f7f9;
@@ -288,12 +290,12 @@ body {
 }
 
 .monthly-insights-compact span {
-  border: 1px solid var(--line);
+  border: 1px solid #9bb7ef;
   background: #f0f1f3;
   border-radius: 8px;
   padding: 8px;
   font-size: 12px;
-  color: #373b43;
+  color: #2e3a4f;
   font-weight: bold;
 }
 

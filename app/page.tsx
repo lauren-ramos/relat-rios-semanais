@@ -14,12 +14,17 @@ const buildRowsForSetor = (metrics: WeekMetric[], setor: WeekMetric["setor"]) =>
   metrics.filter((row) => row.setor === setor);
 
 const getPercent = (programados: number, realizados: number): number => {
-  if (programados <= 0) return realizados > 0 ? 100 : 0;
+  if (programados <= 0) return 0;
   return Math.round((realizados / programados) * 100);
 };
 
 const getWeekPercent = (week: MonthlyWeekSummary): number =>
   getPercent(Number(week.programados) || 0, Number(week.realizados) || 0);
+
+const getSectorPercentForHighlight = (programados: number, realizados: number): number => {
+  if (programados <= 0) return realizados > 0 ? 100 : 0;
+  return Math.round((realizados / programados) * 100);
+};
 
 export default function HomePage() {
   const [anchorDate, setAnchorDate] = useState(new Date());
@@ -92,15 +97,15 @@ export default function HomePage() {
   const totalPercent = getPercent(totalProgramados, totalRealizados);
 
   const insights = useMemo(() => {
-    const validWeeks = monthlyWeeks.filter((week) => week.programados > 0 || week.realizados > 0);
+    const validWeeks = monthlyWeeks.filter((week) => week.programados > 0);
     const weeksBase = validWeeks.length > 0 ? validWeeks : monthlyWeeks;
 
     const melhorSemana = weeksBase.reduce<MonthlyWeekSummary | null>((best, current) => {
       if (!best) return current;
       const bestPercent = getWeekPercent(best);
       const currentPercent = getWeekPercent(current);
-      if (currentPercent > bestPercent) return current;
-      if (currentPercent < bestPercent) return best;
+      if (currentPercent < bestPercent) return current;
+      if (currentPercent > bestPercent) return best;
       if ((Number(current.realizados) || 0) > (Number(best.realizados) || 0)) return current;
       if ((Number(current.realizados) || 0) < (Number(best.realizados) || 0)) return best;
       return current.weekStart < best.weekStart ? current : best;
@@ -110,8 +115,8 @@ export default function HomePage() {
       if (!worst) return current;
       const worstPercent = getWeekPercent(worst);
       const currentPercent = getWeekPercent(current);
-      if (currentPercent < worstPercent) return current;
-      if (currentPercent > worstPercent) return worst;
+      if (currentPercent > worstPercent) return current;
+      if (currentPercent < worstPercent) return worst;
       if ((Number(current.realizados) || 0) < (Number(worst.realizados) || 0)) return current;
       if ((Number(current.realizados) || 0) > (Number(worst.realizados) || 0)) return worst;
       return current.weekStart < worst.weekStart ? current : worst;
@@ -120,8 +125,8 @@ export default function HomePage() {
     const setorDestaque =
       monthlySectors.length > 0
         ? [...monthlySectors].sort((a, b) => {
-            const percentA = getPercent(Number(a.programados) || 0, Number(a.realizados) || 0);
-            const percentB = getPercent(Number(b.programados) || 0, Number(b.realizados) || 0);
+            const percentA = getSectorPercentForHighlight(Number(a.programados) || 0, Number(a.realizados) || 0);
+            const percentB = getSectorPercentForHighlight(Number(b.programados) || 0, Number(b.realizados) || 0);
             if (percentB !== percentA) return percentB - percentA;
             return (Number(b.realizados) || 0) - (Number(a.realizados) || 0);
           })[0]
