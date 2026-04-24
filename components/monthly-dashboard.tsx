@@ -32,6 +32,7 @@ const BAR_COLORS = {
 };
 
 const formatNumber = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const unitByFrente = (frente?: string): string => (/arma/i.test(frente ?? "") ? "kg" : "m³");
 
 const ChartTooltip = ({
   active,
@@ -44,12 +45,13 @@ const ChartTooltip = ({
 }) => {
   if (!active || !payload?.length) return null;
   const data = payload[0].payload;
+  const unit = unitByFrente(label);
 
   return (
     <div className="chart-tooltip">
       <strong>{label}</strong>
-      <span>{`Programado: ${formatNumber(data.programadas)} m³ | ${data.programadasPecas} pç`}</span>
-      <span>{`Realizado: ${formatNumber(data.realizadas)} m³ | ${data.realizadasPecas} pç`}</span>
+      <span>{`Programado: ${formatNumber(data.programadas)} ${unit} | ${data.programadasPecas} pç`}</span>
+      <span>{`Realizado: ${formatNumber(data.realizadas)} ${unit} | ${data.realizadasPecas} pç`}</span>
     </div>
   );
 };
