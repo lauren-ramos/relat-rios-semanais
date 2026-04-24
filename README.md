@@ -53,24 +53,35 @@ Crie um arquivo `.env.local` na raiz do projeto:
 
 ```bash
 # URL e chave do Supabase (banco de dados centralizado)
-NEXT_PUBLIC_SUPABASE_URL=https://fbexoaqiafcdtlaghyhf.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=seu_anon_key_aqui
+WAR_ROOM_SUPABASE_URL=https://mdtjmvdtzkboohdzfdfz.supabase.co
+WAR_ROOM_SUPABASE_SERVICE_ROLE_KEY=sua_service_role_key_aqui
+WAR_ROOM_DB_SCHEMA=war_room
+NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL=https://mdtjmvdtzkboohdzfdfz.supabase.co
+NEXT_PUBLIC_WAR_ROOM_SUPABASE_ANON_KEY=seu_anon_key_aqui
+NEXT_PUBLIC_WAR_ROOM_DB_SCHEMA=war_room
 ```
 
 ### 4. Configurar Banco de Dados no Supabase
 
-Execute o SQL do arquivo `lib/supabase-schema.sql` na sua instância Supabase:
+Execute o SQL do arquivo `lib/supabase-war-room.sql` na sua instância Supabase:
 
 1. Acesse [Supabase Console](https://supabase.com)
 2. Vá para **SQL Editor**
 3. Crie uma nova query
-4. Copie e cole o conteúdo de `lib/supabase-schema.sql`
+4. Copie e cole o conteúdo de `lib/supabase-war-room.sql`
 5. Execute
 
 Isso criará:
-- Schema: `setores_semanais`
-- Tabela: `weekly_metrics`
+- Schema: `war_room`
+- Tabelas: `war_room_week_summary`, `war_room_month_summary`, `war_room_daily_snapshot`, `war_room_programacao_snapshot`
+- Função de sincronização: `war_room.sync_from_public()` (espelha dados do `public` para `war_room`)
 - Políticas de segurança RLS
+
+Para re-sincronizar manualmente depois:
+
+```sql
+select war_room.sync_from_public();
+```
 
 ### 5. Rodando Localmente
 
@@ -111,20 +122,19 @@ Acesse: `http://localhost:3000`
 
 ## 📋 Estrutura de Dados
 
-A tabela `weekly_metrics` armazena:
+A tabela principal `war_room_week_summary` armazena:
 
 ```sql
 {
-  id: UUID (único)
-  week_start: DATE (segunda-feira da semana)
-  week_end: DATE (domingo da semana)
-  month_label: TEXT (ex: "abril 2026")
-  setor: TEXT (pcp | logistica | obras)
-  frente: TEXT (nome da frente/atividade)
-  programados: INTEGER (quantidade programada)
-  realizados: INTEGER (quantidade realizada)
-  created_at: TIMESTAMP
-  updated_at: TIMESTAMP
+  week_start: DATE (PK)
+  week_end: DATE
+  total_programado: NUMERIC
+  total_realizado: NUMERIC
+  total_programado_pecas: NUMERIC
+  total_realizado_pecas: NUMERIC
+  payload: JSONB (dados consolidados da semana)
+  created_at: TIMESTAMPTZ
+  updated_at: TIMESTAMPTZ
 }
 ```
 
@@ -170,19 +180,22 @@ vercel deploy
 ### Variáveis de Ambiente no Vercel
 
 Adicione no Vercel Dashboard:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `WAR_ROOM_SUPABASE_URL` (server)
+- `WAR_ROOM_SUPABASE_SERVICE_ROLE_KEY` (server)
+- `WAR_ROOM_DB_SCHEMA` (server)
+- `NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL` (client)
+- `NEXT_PUBLIC_WAR_ROOM_SUPABASE_ANON_KEY` (client)
 
 ## 🐛 Troubleshooting
 
 ### "Erro ao carregar dados"
-- Verifique se `NEXT_PUBLIC_SUPABASE_URL` está correto
+- Verifique se `NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL` está correto
 - Confirme se a chave anon está válida
 - Verifique RLS policies no Supabase
 
 ### "Dados não salvam"
-- Confirme se o schema `setores_semanais` existe
-- Verifique se a tabela `weekly_metrics` existe
+- Confirme se o schema `war_room` existe
+- Verifique se a tabela `war_room_week_summary` existe
 - Confirme políticas RLS permitem INSERT
 
 ## 📞 Suporte

@@ -1,9 +1,31 @@
-﻿import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const readEnv = (...keys: string[]): string | undefined => {
+  for (const key of keys) {
+    const value = process.env[key];
+    if (value && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+  return undefined;
+};
 
-export const supabaseSchema = process.env.NEXT_PUBLIC_SUPABASE_SCHEMA ?? "public";
+const supabaseUrl = readEnv(
+  "NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL",
+  "WAR_ROOM_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_URL",
+);
+
+const supabaseAnonKey = readEnv(
+  "NEXT_PUBLIC_WAR_ROOM_SUPABASE_ANON_KEY",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+);
+
+export const supabaseSchema =
+  process.env.WAR_ROOM_DB_SCHEMA ??
+  process.env.NEXT_PUBLIC_WAR_ROOM_DB_SCHEMA ??
+  process.env.NEXT_PUBLIC_SUPABASE_SCHEMA ??
+  "public";
 
 const hasPlaceholderKey =
   !supabaseAnonKey ||

@@ -16,28 +16,36 @@ npm install
 
 ### Obter Credenciais
 
-1. Acesse: https://fbexoaqiafcdtlaghyhf.supabase.co
+1. Acesse: https://mdtjmvdtzkboohdzfdfz.supabase.co
 2. Vá para **Settings** → **API**
 3. Copie:
-   - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
-   - `Anon Key` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `Project URL` → `NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL`
+   - `Anon Key` → `NEXT_PUBLIC_WAR_ROOM_SUPABASE_ANON_KEY`
 
 ### Criar Arquivo .env.local
 
 Na raiz da pasta, crie ``.env.local``:
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=https://fbexoaqiafcdtlaghyhf.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=seu_anon_key_aqui
+WAR_ROOM_DB_SCHEMA=war_room
+NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL=https://mdtjmvdtzkboohdzfdfz.supabase.co
+NEXT_PUBLIC_WAR_ROOM_SUPABASE_ANON_KEY=seu_anon_key_aqui
+NEXT_PUBLIC_WAR_ROOM_DB_SCHEMA=war_room
 ```
 
 ## 3️⃣ Criar Tabela no Supabase
 
-1. Vá para https://fbexoaqiafcdtlaghyhf.supabase.co
+1. Vá para https://mdtjmvdtzkboohdzfdfz.supabase.co
 2. Clique em **SQL Editor**
 3. Clique em **New Query**
-4. Copie o conteúdo de `lib/supabase-schema.sql`
+4. Copie o conteúdo de `lib/supabase-war-room.sql`
 5. Cole e clique **Run**
+
+Opcional para sincronizar novamente depois:
+
+```sql
+select war_room.sync_from_public();
+```
 
 ## 4️⃣ Rodar Localmente
 
@@ -75,10 +83,10 @@ Exemplo:
 
 ### Erro: "Failed to fetch"
 - Verifique `.env.local`
-- Confirme `NEXT_PUBLIC_SUPABASE_URL` está correto
+- Confirme `NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL` está correto
 
 ### Não consegue salvar
-- Verifique se schema `setores_semanais` existe
+- Verifique se schema `war_room` existe
 - Verifique RLS policies no Supabase
 
 ### Dados vazios
@@ -97,8 +105,8 @@ vercel deploy
 ```
 
 Adicione variáveis no Vercel Dashboard:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_WAR_ROOM_SUPABASE_URL`
+- `NEXT_PUBLIC_WAR_ROOM_SUPABASE_ANON_KEY`
 
 ### Docker
 

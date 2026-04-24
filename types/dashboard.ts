@@ -76,5 +76,6 @@ export type MonthlyFrenteSummary = {
 export type MonthlyInsights = {
   melhorSemana: MonthlyWeekSummary | null;
   piorSemana: MonthlyWeekSummary | null;
+  setorDestaque: MonthlySectorSummary | null;
   setoresSemRealizacao: string[];
 };

@@ -7,6 +7,7 @@ import { WeekNavigator } from "@/components/week-navigator";
 import { buildInitialMetrics, sectorConfigs } from "@/lib/default-data";
 import { getMonthRange, getWeekRange, shiftWeek, toISODate } from "@/lib/date";
 import { loadMetricsForWeek, loadMonthlySummary } from "@/lib/storage";
+import { hasSupabaseConfig } from "@/lib/supabase";
 import { MonthlyFrenteSummary, MonthlySectorSummary, MonthlyWeekSummary, WeekMetric } from "@/types/dashboard";
 
 const buildRowsForSetor = (metrics: WeekMetric[], setor: WeekMetric["setor"]) =>
@@ -17,13 +18,16 @@ const getPercent = (programados: number, realizados: number): number => {
   return Math.round((realizados / programados) * 100);
 };
 
+const getWeekPercent = (week: MonthlyWeekSummary): number =>
+  getPercent(Number(week.programados) || 0, Number(week.realizados) || 0);
+
 export default function HomePage() {
   const [anchorDate, setAnchorDate] = useState(new Date());
   const [metrics, setMetrics] = useState<WeekMetric[]>(buildInitialMetrics());
   const [monthlyWeeks, setMonthlyWeeks] = useState<MonthlyWeekSummary[]>([]);
   const [monthlySectors, setMonthlySectors] = useState<MonthlySectorSummary[]>([]);
   const [monthlyFrentes, setMonthlyFrentes] = useState<MonthlyFrenteSummary[]>([]);
-  const [status, setStatus] = useState<string>("Carregando dados automaticos...");
+  const [status, setStatus] = useState<string>("");
 
   const weekRange = useMemo(() => getWeekRange(anchorDate), [anchorDate]);
   const monthRange = useMemo(() => getMonthRange(anchorDate), [anchorDate]);
@@ -44,7 +48,11 @@ export default function HomePage() {
 
     const run = async () => {
       try {
-        setStatus("Atualizando snapshot semanal automatico...");
+        if (!hasSupabaseConfig) {
+          
+        } else {
+          setStatus("Atualizando snapshot semanal automatico...");
+        }
 
         const baseRows = buildInitialMetrics();
         const loaded = await loadMetricsForWeek(weekStart, weekEnd, monthLabel, baseRows);
@@ -55,7 +63,9 @@ export default function HomePage() {
           setMonthlyWeeks(monthly.weeks);
           setMonthlySectors(monthly.sectors);
           setMonthlyFrentes(monthly.frentes);
-          setStatus(`Semana ${weekStartDisplay} sincronizada automaticamente com o snapshot.`);
+          const loadedProgramado = loaded.reduce((acc, row) => acc + row.programados, 0);
+          const loadedRealizado = loaded.reduce((acc, row) => acc + row.realizados, 0);
+          
         }
       } catch (error) {
         if (mounted) {
@@ -82,19 +92,36 @@ export default function HomePage() {
   const totalPercent = getPercent(totalProgramados, totalRealizados);
 
   const insights = useMemo(() => {
-    const melhorSemana =
-      monthlyWeeks.length > 0
-        ? [...monthlyWeeks].sort((a, b) => {
-            if (b.percentual !== a.percentual) return b.percentual - a.percentual;
-            return a.weekStart.localeCompare(b.weekStart);
-          })[0]
-        : null;
+    const validWeeks = monthlyWeeks.filter((week) => week.programados > 0 || week.realizados > 0);
+    const weeksBase = validWeeks.length > 0 ? validWeeks : monthlyWeeks;
 
-    const piorSemana =
-      monthlyWeeks.length > 0
-        ? [...monthlyWeeks].sort((a, b) => {
-            if (a.percentual !== b.percentual) return a.percentual - b.percentual;
-            return a.weekStart.localeCompare(b.weekStart);
+    const melhorSemana = weeksBase.reduce<MonthlyWeekSummary | null>((best, current) => {
+      if (!best) return current;
+      const bestPercent = getWeekPercent(best);
+      const currentPercent = getWeekPercent(current);
+      if (currentPercent > bestPercent) return current;
+      if (currentPercent < bestPercent) return best;
+      if ((Number(current.realizados) || 0) > (Number(best.realizados) || 0)) return current;
+      if ((Number(current.realizados) || 0) < (Number(best.realizados) || 0)) return best;
+      return current.weekStart < best.weekStart ? current : best;
+    }, null);
+
+    const piorSemana = weeksBase.reduce<MonthlyWeekSummary | null>((worst, current) => {
+      if (!worst) return current;
+      const worstPercent = getWeekPercent(worst);
+      const currentPercent = getWeekPercent(current);
+      if (currentPercent < worstPercent) return current;
+      if (currentPercent > worstPercent) return worst;
+      if ((Number(current.realizados) || 0) < (Number(worst.realizados) || 0)) return current;
+      if ((Number(current.realizados) || 0) > (Number(worst.realizados) || 0)) return worst;
+      return current.weekStart < worst.weekStart ? current : worst;
+    }, null);
+
+    const setorDestaque =
+      monthlySectors.length > 0
+        ? [...monthlySectors].sort((a, b) => {
+            if (b.realizados !== a.realizados) return b.realizados - a.realizados;
+            return b.percentual - a.percentual;
           })[0]
         : null;
 
@@ -105,6 +132,7 @@ export default function HomePage() {
     return {
       melhorSemana,
       piorSemana,
+      setorDestaque,
       setoresSemRealizacao,
     };
   }, [monthlyWeeks, monthlySectors]);

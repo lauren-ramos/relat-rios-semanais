@@ -57,14 +57,6 @@ export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel
   const bySector = new Map<SectorKey, MonthlySectorSummary>();
   for (const sector of sectors) bySector.set(sector.setor, sector);
 
-  const setorDestaque =
-    sectors.length > 0
-      ? [...sectors].sort((a, b) => {
-          if (b.percentual !== a.percentual) return b.percentual - a.percentual;
-          return b.realizados - a.realizados;
-        })[0]
-      : null;
-
   return (
     <section className="monthly-card">
       <header className="monthly-header">
@@ -136,7 +128,7 @@ export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel
           <div className="monthly-insights-compact">
             <span>{`Melhor semana: ${insights.melhorSemana?.weekLabel ?? "-"}`}</span>
             <span>{`Pior semana: ${insights.piorSemana?.weekLabel ?? "-"}`}</span>
-            <span>{`Setor destaque: ${setorDestaque?.title ?? "-"}`}</span>
+            <span>{`Setor destaque: ${insights.setorDestaque?.title ?? "-"}`}</span>
           </div>
         </>
       )}
