@@ -143,7 +143,7 @@ const fetchSnapshotFromServer = async (
 };
 
 const percent = (programados: number, realizados: number): number => {
-  if (programados <= 0) return 0;
+  if (programados <= 0) return realizados > 0 ? 100 : 0;
   return Math.round((realizados / programados) * 100);
 };
 

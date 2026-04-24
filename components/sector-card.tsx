@@ -4,7 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -17,19 +16,49 @@ type SectorCardProps = {
   rows: WeekMetric[];
 };
 
+const BAR_COLORS = {
+  programado: "#f2b84b",
+  realizado: "#3f7cff",
+};
+
+const formatNumber = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+const ChartTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: { programadas: number; realizadas: number; programadasPecas: number; realizadasPecas: number } }>;
+  label?: string;
+}) => {
+  if (!active || !payload?.length) return null;
+  const data = payload[0].payload;
+
+  return (
+    <div className="chart-tooltip">
+      <strong>{label}</strong>
+      <span>{`Programado: ${formatNumber(data.programadas)} m³ | ${data.programadasPecas} pç`}</span>
+      <span>{`Realizado: ${formatNumber(data.realizadas)} m³ | ${data.realizadasPecas} pç`}</span>
+    </div>
+  );
+};
+
 export const SectorCard = ({ config, rows }: SectorCardProps) => {
   const totalProgramados = rows.reduce((acc, row) => acc + row.programados, 0);
   const totalRealizados = rows.reduce((acc, row) => acc + row.realizados, 0);
   const totalProgramadosPecas = rows.reduce((acc, row) => acc + row.programadosPecas, 0);
   const totalRealizadosPecas = rows.reduce((acc, row) => acc + row.realizadosPecas, 0);
 
-  const chartData = rows.map((row) => ({
-    frente: row.frente,
-    programadas: Math.max(0, row.programados),
-    realizadas: Math.max(0, row.realizados),
-    programadasPecas: row.programadosPecas,
-    realizadasPecas: row.realizadosPecas,
-  }));
+  const chartData = rows.map((row) => {
+    return {
+      frente: row.frente,
+      programadas: Math.max(0, row.programados),
+      realizadas: Math.max(0, row.realizados),
+      programadasPecas: row.programadosPecas,
+      realizadasPecas: row.realizadosPecas,
+    };
+  });
 
   return (
     <a className="sector-card sector-card-link" href={config.siteUrl} target="_blank" rel="noreferrer">
@@ -41,16 +70,9 @@ export const SectorCard = ({ config, rows }: SectorCardProps) => {
             <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#d9dbe2" />
             <XAxis dataKey="frente" tick={{ fill: "#3e4755", fontSize: 12 }} axisLine={{ stroke: "#d0d3da" }} tickLine={false} />
             <YAxis tick={{ fill: "#3e4755", fontSize: 12 }} axisLine={{ stroke: "#d0d3da" }} tickLine={false} />
-            <Tooltip
-              formatter={(value, name, item) => {
-                const pecasKey = name === "Programadas" ? "programadasPecas" : "realizadasPecas";
-                const pecas = Number(item.payload?.[pecasKey] ?? 0);
-                return [`${Number(value).toFixed(1)} m³ | ${pecas} pç`, name];
-              }}
-            />
-            <Legend iconType="circle" />
-            <Bar dataKey="programadas" fill="#4f7de0" radius={[8, 8, 0, 0]} name="Programadas" barSize={16} />
-            <Bar dataKey="realizadas" fill="#9b82d9" radius={[8, 8, 0, 0]} name="Realizadas" barSize={16} />
+            <Tooltip content={<ChartTooltip />} />
+            <Bar dataKey="programadas" fill={BAR_COLORS.programado} radius={[8, 8, 0, 0]} barSize={16} name="Programadas" />
+            <Bar dataKey="realizadas" fill={BAR_COLORS.realizado} radius={[8, 8, 0, 0]} barSize={16} name="Realizadas" />
           </BarChart>
         </ResponsiveContainer>
       </div>

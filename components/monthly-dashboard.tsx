@@ -4,7 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,6 +24,34 @@ type MonthlyDashboardProps = {
   frentes: MonthlyFrenteSummary[];
   insights: MonthlyInsights;
   monthLabel: string;
+};
+
+const BAR_COLORS = {
+  programado: "#f2b84b",
+  realizado: "#3f7cff",
+};
+
+const formatNumber = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+const ChartTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: { programadas: number; realizadas: number; programadasPecas: number; realizadasPecas: number } }>;
+  label?: string;
+}) => {
+  if (!active || !payload?.length) return null;
+  const data = payload[0].payload;
+
+  return (
+    <div className="chart-tooltip">
+      <strong>{label}</strong>
+      <span>{`Programado: ${formatNumber(data.programadas)} m³ | ${data.programadasPecas} pç`}</span>
+      <span>{`Realizado: ${formatNumber(data.realizadas)} m³ | ${data.realizadasPecas} pç`}</span>
+    </div>
+  );
 };
 
 const toMonthTitle = (monthLabel: string): string => {
@@ -60,13 +87,19 @@ export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel
   return (
     <section className="monthly-card">
       <header className="monthly-header">
-        <h2>{`Relatório de ${toMonthTitle(monthLabel)}`}</h2>
+        <h2>{`Relatório mensal | ${toMonthTitle(monthLabel)}`}</h2>
       </header>
 
-      {sectors.length === 0 ? (
+      {sectors.length === 0 && weeks.length === 0 ? (
         <p className="monthly-empty">Sem dados mensais no banco para o período selecionado.</p>
       ) : (
         <>
+          <div className="monthly-insights-compact">
+            <span>{`Melhor semana: ${insights.melhorSemana?.weekLabel ?? "-"}`}</span>
+            <span>{`Pior semana: ${insights.piorSemana?.weekLabel ?? "-"}`}</span>
+            <span>{`Setor destaque: ${insights.setorDestaque?.title ?? "-"}`}</span>
+          </div>
+
           <div className="monthly-panels">
             {sectorConfigs.map((config) => {
               const monthly = bySector.get(config.key) ?? {
@@ -79,56 +112,49 @@ export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel
                 percentual: 0,
               };
 
-              const chartData = buildSectorFrentes(config.key, frentes).map((item) => ({
-                frente: item.frente,
-                programadas: Math.max(0, item.programados),
-                realizadas: Math.max(0, item.realizados),
-                programadasPecas: item.programadosPecas,
-                realizadasPecas: item.realizadosPecas,
-              }));
+              const chartData = buildSectorFrentes(config.key, frentes).map((item) => {
+                return {
+                  frente: item.frente,
+                  programadas: Math.max(0, item.programados),
+                  realizadas: Math.max(0, item.realizados),
+                  programadasPecas: item.programadosPecas,
+                  realizadasPecas: item.realizadosPecas,
+                };
+              });
 
               return (
                 <article className="monthly-panel-item" key={config.key}>
-                  <h3>{config.title}</h3>
+                  <div className="monthly-panel-top">
+                    <h3>{config.title}</h3>
+                    <span>{`${formatNumber(monthly.programados)} m³ / ${formatNumber(monthly.realizados)} m³`}</span>
+                  </div>
                   <div className="monthly-mini-chart">
                     <ResponsiveContainer width="100%" height={220}>
-                      <BarChart data={chartData} margin={{ top: 8, right: 8, left: -10, bottom: 2 }} barCategoryGap={14} barGap={4}>
+                      <BarChart data={chartData} margin={{ top: 8, right: 10, left: -14, bottom: 2 }} barCategoryGap={16} barGap={4}>
                         <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#d9dbe2" />
-                        <XAxis dataKey="frente" tick={{ fill: "#3e4755", fontSize: 12 }} axisLine={{ stroke: "#d0d3da" }} tickLine={false} />
-                        <YAxis tick={{ fill: "#3e4755", fontSize: 12 }} axisLine={{ stroke: "#d0d3da" }} tickLine={false} />
-                        <Tooltip
-                          formatter={(value, name, item) => {
-                            const pecasKey = name === "Programadas" ? "programadasPecas" : "realizadasPecas";
-                            const pecas = Number(item.payload?.[pecasKey] ?? 0);
-                            return [`${Number(value).toFixed(1)} m³ | ${pecas} pç`, name];
-                          }}
-                        />
-                        <Legend iconType="circle" />
-                        <Bar dataKey="programadas" fill="#4f7de0" radius={[8, 8, 0, 0]} name="Programadas" barSize={14} />
-                        <Bar dataKey="realizadas" fill="#9b82d9" radius={[8, 8, 0, 0]} name="Realizadas" barSize={14} />
+                        <XAxis dataKey="frente" tick={{ fill: "#3e4755", fontSize: 11 }} axisLine={{ stroke: "#d0d3da" }} tickLine={false} />
+                        <YAxis tick={{ fill: "#3e4755", fontSize: 11 }} axisLine={{ stroke: "#d0d3da" }} tickLine={false} />
+                        <Tooltip content={<ChartTooltip />} />
+
+                        <Bar dataKey="programadas" fill={BAR_COLORS.programado} radius={[8, 8, 0, 0]} barSize={14} name="Programadas" />
+                        <Bar dataKey="realizadas" fill={BAR_COLORS.realizado} radius={[8, 8, 0, 0]} barSize={14} name="Realizadas" />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
 
                   <div className="totals-grid monthly-totals-grid">
-                    <div>
-                      <span>Total Programado</span>
-                      <strong>{`${monthly.programados.toFixed(1)} m³ | ${monthly.programadosPecas} pç`}</strong>
+                    <div className="totals-grid-item">
+                      <span>Programado</span>
+                      <strong>{`${formatNumber(monthly.programados)} m³ | ${monthly.programadosPecas} pç`}</strong>
                     </div>
-                    <div>
-                      <span>Total Realizado</span>
-                      <strong>{`${monthly.realizados.toFixed(1)} m³ | ${monthly.realizadosPecas} pç`}</strong>
+                    <div className="totals-grid-item">
+                      <span>Realizado</span>
+                      <strong>{`${formatNumber(monthly.realizados)} m³ | ${monthly.realizadosPecas} pç`}</strong>
                     </div>
                   </div>
                 </article>
               );
             })}
-          </div>
-
-          <div className="monthly-insights-compact">
-            <span>{`Melhor semana: ${insights.melhorSemana?.weekLabel ?? "-"}`}</span>
-            <span>{`Pior semana: ${insights.piorSemana?.weekLabel ?? "-"}`}</span>
-            <span>{`Setor destaque: ${insights.setorDestaque?.title ?? "-"}`}</span>
           </div>
         </>
       )}

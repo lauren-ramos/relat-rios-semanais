@@ -14,7 +14,7 @@ const buildRowsForSetor = (metrics: WeekMetric[], setor: WeekMetric["setor"]) =>
   metrics.filter((row) => row.setor === setor);
 
 const getPercent = (programados: number, realizados: number): number => {
-  if (programados <= 0) return 0;
+  if (programados <= 0) return realizados > 0 ? 100 : 0;
   return Math.round((realizados / programados) * 100);
 };
 
@@ -120,8 +120,10 @@ export default function HomePage() {
     const setorDestaque =
       monthlySectors.length > 0
         ? [...monthlySectors].sort((a, b) => {
-            if (b.realizados !== a.realizados) return b.realizados - a.realizados;
-            return b.percentual - a.percentual;
+            const percentA = getPercent(Number(a.programados) || 0, Number(a.realizados) || 0);
+            const percentB = getPercent(Number(b.programados) || 0, Number(b.realizados) || 0);
+            if (percentB !== percentA) return percentB - percentA;
+            return (Number(b.realizados) || 0) - (Number(a.realizados) || 0);
           })[0]
         : null;
 

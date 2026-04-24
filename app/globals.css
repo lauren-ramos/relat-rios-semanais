@@ -83,7 +83,7 @@ body {
   padding: 20px 18px;
   display: grid;
   align-content: start;
-  gap: 20px;
+  gap: 18px;
   min-height: 620px;
 }
 
@@ -105,15 +105,17 @@ body {
 
 .summary-panel article h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   margin-top: 70px;
 }
 
 .summary-panel article strong {
   display: block;
   margin-top: 8px;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.05;
   font-weight: 800;
   text-align: center;
@@ -123,7 +125,7 @@ body {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
-  padding-top: 200px;
+  padding-top: 12px;
   text-align: center;
 }
 
@@ -144,11 +146,19 @@ body {
   padding: 10px 8px 10px;
   display: grid;
   gap: 8px;
+  border: 1px solid var(--line);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .sector-card-link {
   color: inherit;
   text-decoration: none;
+}
+
+.sector-card-link:hover {
+  transform: translateY(-2px);
+  border-color: #c8d4f5;
+  box-shadow: 0 10px 24px rgba(63, 124, 255, 0.12);
 }
 
 .sector-title {
@@ -180,15 +190,25 @@ body {
 
 .totals-grid span {
   display: block;
-  font-size: 14px;
+  font-size: 11px;
   color: #3f4146;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .totals-grid strong {
   display: block;
   margin-top: 2px;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.1;
+}
+
+.totals-grid-item:first-child {
+  border-left: 4px solid #f2b84b;
+}
+
+.totals-grid-item:last-child {
+  border-left: 4px solid #3f7cff;
 }
 
 .monthly-card {
@@ -202,7 +222,7 @@ body {
 .monthly-header h2 {
   margin: 0;
   text-align: center;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
 }
 
@@ -222,13 +242,29 @@ body {
 .monthly-panel-item {
   display: grid;
   gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  background: #f6f7f9;
+}
+
+.monthly-panel-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .monthly-panel-item h3 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 500;
-  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.monthly-panel-top span {
+  font-size: 12px;
+  color: #525866;
+  font-weight: 600;
 }
 
 .monthly-mini-chart {
@@ -261,6 +297,24 @@ body {
   font-weight: bold;
 }
 
+.chart-tooltip {
+  display: grid;
+  gap: 4px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: rgba(20, 24, 31, 0.95);
+  color: #fff;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
+}
+
+.chart-tooltip strong {
+  font-size: 12px;
+}
+
+.chart-tooltip span {
+  font-size: 12px;
+}
+
 @media (max-width: 1400px) {
   .dashboard-layout {
     grid-template-columns: 340px minmax(0, 1fr);
@@ -279,11 +333,11 @@ body {
   }
 
   .summary-panel article h2 {
-    font-size: 20px;
+    font-size: 15px;
   }
 
   .summary-panel article strong {
-    font-size: 24px;
+    font-size: 18px;
     text-align: center;
   }
 
@@ -296,23 +350,16 @@ body {
   }
 
   .monthly-header h2 {
-    font-size: 38px;
+    font-size: 28px;
   }
 
   .monthly-panel-item h3 {
-    font-size: 31px;
+    font-size: 18px;
   }
 
-  .monthly-panel-item p {
-    font-size: 27px;
-  }
-
-  .monthly-panel-item strong {
-    font-size: 36px;
-  }
-
+  .monthly-panel-top span,
   .totals-grid strong {
-    font-size: 15px;
+    font-size: 13px;
   }
 
   .monthly-insights-compact {
@@ -372,27 +419,19 @@ body {
   }
 
   .summary-panel article h2 {
-    font-size: 24px;
+    font-size: 14px;
   }
 
   .summary-panel article strong {
-    font-size: 30px;
+    font-size: 18px;
   }
 
   .monthly-header h2 {
-    font-size: 30px;
+    font-size: 22px;
   }
 
   .monthly-panel-item h3 {
-    font-size: 13px;
-  }
-
-  .monthly-panel-item p {
-    font-size: 2px;
-  }
-
-  .monthly-panel-item strong {
-    font-size: 20px;
+    font-size: 16px;
   }
 
   .monthly-insights-compact {
