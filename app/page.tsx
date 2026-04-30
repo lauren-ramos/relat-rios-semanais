@@ -104,8 +104,8 @@ export default function HomePage() {
       if (!best) return current;
       const bestPercent = getWeekPercent(best);
       const currentPercent = getWeekPercent(current);
-      if (currentPercent < bestPercent) return current;
-      if (currentPercent > bestPercent) return best;
+      if (currentPercent > bestPercent) return current;
+      if (currentPercent < bestPercent) return best;
       if ((Number(current.realizados) || 0) > (Number(best.realizados) || 0)) return current;
       if ((Number(current.realizados) || 0) < (Number(best.realizados) || 0)) return best;
       return current.weekStart < best.weekStart ? current : best;
@@ -115,8 +115,8 @@ export default function HomePage() {
       if (!worst) return current;
       const worstPercent = getWeekPercent(worst);
       const currentPercent = getWeekPercent(current);
-      if (currentPercent > worstPercent) return current;
-      if (currentPercent < worstPercent) return worst;
+      if (currentPercent < worstPercent) return current;
+      if (currentPercent > worstPercent) return worst;
       if ((Number(current.realizados) || 0) < (Number(worst.realizados) || 0)) return current;
       if ((Number(current.realizados) || 0) > (Number(worst.realizados) || 0)) return worst;
       return current.weekStart < worst.weekStart ? current : worst;

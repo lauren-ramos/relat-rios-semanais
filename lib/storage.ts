@@ -9,6 +9,7 @@ import {
   WeekMetric,
 } from "@/types/dashboard";
 import { hasSupabaseConfig, supabaseClient } from "@/lib/supabase";
+import { supabaseSchema } from "@/lib/supabase";
 import { formatWeekShortLabel, getWeekRange, toISODate } from "@/lib/date";
 import { sectorConfigs } from "@/lib/default-data";
 
@@ -18,9 +19,16 @@ const DAILY_SNAPSHOT_TABLE = "war_room_daily_snapshot";
 const PROGRAMACAO_SNAPSHOT_TABLE = "war_room_programacao_snapshot";
 const MONTH_SUMMARY_TABLE = "war_room_month_summary";
 
-// Force a single source of truth: read directly from War Room tables in public schema only.
-const REPORT_SCHEMA_CANDIDATES = ["public"];
-const SETORES_SCHEMA_CANDIDATES = ["public"];
+const uniqueSchemas = (schemas: string[]): string[] => {
+  const normalized = schemas
+    .map((value) => String(value || "").trim())
+    .filter((value) => value.length > 0);
+  return Array.from(new Set(normalized));
+};
+
+// Prefer configured consolidated schema first, then fallback to public.
+const REPORT_SCHEMA_CANDIDATES = uniqueSchemas([supabaseSchema, "public"]);
+const SETORES_SCHEMA_CANDIDATES = uniqueSchemas([supabaseSchema, "public"]);
 
 type SnapshotPayloadItem = {
   frente?: string;
@@ -101,11 +109,6 @@ const tableRef = (schemaName: string, tableName: string) => {
   return schemaName === "public"
     ? supabaseClient.from(tableName)
     : supabaseClient.schema(schemaName).from(tableName);
-};
-
-const isSameWeek = (weekStart: string, weekEnd: string, now: Date): boolean => {
-  const currentRange = getWeekRange(now);
-  return toISODate(currentRange.start) === weekStart && toISODate(currentRange.end) === weekEnd;
 };
 
 const syncFromPublicIfAvailable = async (): Promise<void> => {
@@ -445,11 +448,38 @@ const pickNumber = (record: WarRoomRawRecord, keys: string[]): number => {
   return 0;
 };
 
+const pickMaxNumber = (record: WarRoomRawRecord, keys: string[]): number => {
+  let max = 0;
+  for (const key of keys) {
+    const value = record[key];
+    if (value !== undefined && value !== null) {
+      const parsed = getNumeric(value);
+      if (parsed > max) max = parsed;
+    }
+  }
+  return max;
+};
+
 const parseDateMaybe = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  const brDateOnly = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (brDateOnly) {
+    const [, day, month, year] = brDateOnly;
+    return `${year}-${month}-${day}`;
+  }
+  const brDateTime = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (brDateTime) {
+    const [, day, month, year, hh, mm, ss] = brDateTime;
+    const isoLike = `${year}-${month}-${day}T${hh}:${mm}:${ss ?? "00"}`;
+    const date = new Date(isoLike);
+    if (!Number.isNaN(date.getTime())) {
+      return `${year}-${month}-${day}`;
+    }
+  }
   const isoDateOnly = value.match(/^\d{4}-\d{2}-\d{2}$/);
   if (isoDateOnly) return value;
-  const date = new Date(value);
+  const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return null;
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -640,22 +670,28 @@ const normalizeWarRoomRows = (
         "done",
         "qtd_realizada",
       ]);
-      const weeklyProgramadoPecas = pickNumber(row, [
-        "qProgHoje",
+      const weeklyProgramadoPecasBase = pickNumber(row, [
+        "total_programado_pecas",
         "qtd_programada",
         "q_programado",
         "programados_pecas",
         "programado_pecas",
       ]);
-      const weeklyRealizadoPecas = pickNumber(row, [
-        "qReal18h",
-        "qReal13h",
-        "qReal8h",
+      const weeklyProgramadoPecas = Math.max(
+        weeklyProgramadoPecasBase,
+        pickMaxNumber(row, ["qProgHoje"]),
+      );
+      const weeklyRealizadoPecasBase = pickNumber(row, [
+        "total_realizado_pecas",
         "qtd_realizada",
         "q_realizado",
         "realizados_pecas",
         "realizado_pecas",
       ]);
+      const weeklyRealizadoPecas = Math.max(
+        weeklyRealizadoPecasBase,
+        pickMaxNumber(row, ["qReal8h", "qReal13h", "qReal18h"]),
+      );
 
       const weeklyKey = `${mapped.setor}:${frenteKey(mapped.frente)}`;
       const current = normalized.get(weeklyKey) ?? {
@@ -686,22 +722,25 @@ const normalizeWarRoomRows = (
 
     const programado = pickNumber(row, ["programados", "programado", "planned", "total_programado", "qtd_programada"]);
     const realizado = pickNumber(row, ["realizados", "realizado", "done", "total_realizado", "qtd_realizada"]);
-    const programadoPecas = pickNumber(row, [
-      "qProgHoje",
+    const programadoPecasBase = pickNumber(row, [
+      "total_programado_pecas",
       "qtd_programada",
       "q_programado",
       "programados_pecas",
       "programado_pecas",
     ]);
-    const realizadoPecas = pickNumber(row, [
-      "qReal18h",
-      "qReal13h",
-      "qReal8h",
+    const programadoPecas = Math.max(programadoPecasBase, pickMaxNumber(row, ["qProgHoje"]));
+    const realizadoPecasBase = pickNumber(row, [
+      "total_realizado_pecas",
       "qtd_realizada",
       "q_realizado",
       "realizados_pecas",
       "realizado_pecas",
     ]);
+    const realizadoPecas = Math.max(
+      realizadoPecasBase,
+      pickMaxNumber(row, ["qReal8h", "qReal13h", "qReal18h"]),
+    );
 
     const directKey = `${setor}:${frenteKey(frente)}`;
     const canonicalFrente = allowedFrentes.get(directKey);
@@ -1192,9 +1231,11 @@ export const refreshWeekSnapshot = async (
 export const loadMetricsForWeek = async (
   weekStart: string,
   weekEnd: string,
-  monthLabel: string,
+  _monthLabel: string,
   fallbackRows: WeekMetric[],
 ): Promise<WeekMetric[]> => {
+  // Fonte obrigatória: snapshot semanal persistido no banco.
+  // O endpoint /api/war-room-snapshot também lê do mesmo banco (server-side).
   const serverSnapshot = await fetchSnapshotFromServer(weekStart, weekEnd);
   if (serverSnapshot.weekly.length > 0) {
     const normalizedRows = snapshotToWeekMetrics(serverSnapshot.weekly, weekStart, weekEnd, fallbackRows);
@@ -1230,39 +1271,8 @@ export const loadMetricsForWeek = async (
       );
       return mergeWithFallback(fallbackRows, rowsWithPieceTotals);
     }
-
-    // Fallback to live API only when no persisted weekly snapshot exists.
-    if (isSameWeek(weekStart, weekEnd, new Date())) {
-      const apiRows = await fetchWarRoomRowsFromApi(weekStart, weekEnd, fallbackRows);
-      if (apiRows.length > 0) {
-        await upsertSnapshotRows(weekStart, weekEnd, monthLabel, "war-room-api", apiRows);
-        const normalized = mapWarRoomRowsToWeekMetrics(apiRows);
-        return mergeWithFallback(fallbackRows, normalized);
-      }
-    }
-
-    const dailySnapshotRows = await fetchWarRoomRowsFromDailySnapshots(weekStart, weekEnd, fallbackRows);
-    if (dailySnapshotRows.length > 0) {
-      const normalized = mapWarRoomRowsToWeekMetrics(dailySnapshotRows);
-      return mergeWithFallback(fallbackRows, normalized);
-    }
   }
-
-  if (typeof window === "undefined") {
-    return fallbackRows;
-  }
-
-  const raw = window.localStorage.getItem(buildKey(weekStart));
-  if (!raw) {
-    return fallbackRows;
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as WeekMetric[];
-    return mergeWithFallback(fallbackRows, parsed);
-  } catch {
-    return fallbackRows;
-  }
+  return fallbackRows;
 };
 
 export const saveMetricsForWeek = async (
@@ -1422,6 +1432,7 @@ export const loadMonthlySummary = async (
     const bySector = new Map<SectorKey, { programados: number; realizados: number; programadosPecas: number; realizadosPecas: number }>();
     const byFrente = new Map<string, MonthlyFrenteSummary>();
     const byDaySector = new Map<string, { dia: string; programados: number; realizados: number; updatedAt: number }>();
+    const byWeekFromPayload = new Map<string, { programados: number; realizados: number; programadosPecas: number; realizadosPecas: number }>();
 
     for (const entry of monthDataRaw as MonthSummaryRow[]) {
       const pushSector = (
@@ -1529,6 +1540,12 @@ export const loadMonthlySummary = async (
         payload && typeof payload === "object" && !Array.isArray(payload)
           ? ((payload as Record<string, unknown>).dias as unknown[] ?? [])
           : [];
+      const payloadSemanas: unknown[] =
+        payload && typeof payload === "object" && !Array.isArray(payload)
+          ? (((payload as Record<string, unknown>).semanas as unknown[] | undefined) ??
+            ((payload as Record<string, unknown>).weeks as unknown[] | undefined) ??
+            [])
+          : [];
 
       for (const item of payloadDias) {
         if (!item || typeof item !== "object") continue;
@@ -1554,6 +1571,38 @@ export const loadMonthlySummary = async (
         if (!current || finalizedAtMs >= current.updatedAt) {
           byDaySector.set(daySectorKey, { dia, programados, realizados, updatedAt: finalizedAtMs });
         }
+      }
+
+      for (const item of payloadSemanas) {
+        if (!item || typeof item !== "object") continue;
+        const record = item as Record<string, unknown>;
+        const weekStartRaw =
+          readString(record, ["week_start", "semana_inicio", "inicio", "start"]) ||
+          readString(record, ["week", "semana"]);
+        const parsedWeekStart = parseDateMaybe(weekStartRaw);
+        if (!parsedWeekStart) continue;
+
+        const current = byWeekFromPayload.get(parsedWeekStart) ?? {
+          programados: 0,
+          realizados: 0,
+          programadosPecas: 0,
+          realizadosPecas: 0,
+        };
+        current.programados += readNumber(record, ["total_programado", "programado", "programados"]);
+        current.realizados += readNumber(record, ["total_realizado", "realizado", "realizados"]);
+        current.programadosPecas += readNumber(record, [
+          "total_programado_pecas",
+          "q_programado",
+          "qtd_programada",
+          "programado_pecas",
+        ]);
+        current.realizadosPecas += readNumber(record, [
+          "total_realizado_pecas",
+          "q_realizado",
+          "qtd_realizada",
+          "realizado_pecas",
+        ]);
+        byWeekFromPayload.set(parsedWeekStart, current);
       }
     }
 
@@ -1595,6 +1644,20 @@ export const loadMonthlySummary = async (
           realizados: value.realizados,
           programadosPecas: 0,
           realizadosPecas: 0,
+          percentual: percent(value.programados, value.realizados),
+        }))
+        .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+    }
+
+    if (preferredWeeks.length === 0 && byWeekFromPayload.size > 0) {
+      preferredWeeks = Array.from(byWeekFromPayload.entries())
+        .map(([weekStart, value]) => ({
+          weekStart,
+          weekLabel: formatWeekShortLabel(weekStart),
+          programados: value.programados,
+          realizados: value.realizados,
+          programadosPecas: value.programadosPecas,
+          realizadosPecas: value.realizadosPecas,
           percentual: percent(value.programados, value.realizados),
         }))
         .sort((a, b) => a.weekStart.localeCompare(b.weekStart));

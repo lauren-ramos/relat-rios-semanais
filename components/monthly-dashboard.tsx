@@ -85,10 +85,6 @@ const buildSectorFrentes = (setor: SectorKey, frentes: MonthlyFrenteSummary[]) =
 export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel }: MonthlyDashboardProps) => {
   const bySector = new Map<SectorKey, MonthlySectorSummary>();
   for (const sector of sectors) bySector.set(sector.setor, sector);
-  const setorDestaqueLabel =
-    insights.setorDestaque?.setor === "obras"
-      ? "Montagem"
-      : (insights.setorDestaque?.title ?? "-");
 
   return (
     <section className="monthly-card">
@@ -100,12 +96,6 @@ export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel
         <p className="monthly-empty">Sem dados mensais no banco para o período selecionado.</p>
       ) : (
         <>
-          <div className="monthly-insights-compact">
-            <span>{`Melhor semana: ${insights.melhorSemana?.weekLabel ?? "-"}`}</span>
-            <span>{`Pior semana: ${insights.piorSemana?.weekLabel ?? "-"}`}</span>
-            <span>{`Setor destaque: ${setorDestaqueLabel}`}</span>
-          </div>
-
           <div className="monthly-panels">
             {sectorConfigs.map((config) => {
               const monthly = bySector.get(config.key) ?? {
