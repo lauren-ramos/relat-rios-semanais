@@ -78,7 +78,7 @@ export default function Dashboard() {
                   realizado={dados.pcp.realizado}
                   percentual={dados.pcp.percentual}
                   cor="from-blue-500 to-blue-600"
-                  url="https://web-programao-final.vercel.app/"
+                  url="https://programacao-de-fabrica.vercel.app/"
                 />
                 <SectorCard
                   titulo="Logística"
