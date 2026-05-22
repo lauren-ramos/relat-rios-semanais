@@ -147,7 +147,10 @@ export default function HomePage() {
   return (
     <main className="container">
       <section className="topbar">
-        <div />
+        <div className="topbar-brand">
+          <span className="brand-kicker">Painel Executivo</span>
+          <strong>War Room</strong>
+        </div>
         <WeekNavigator
           range={weekRange}
           onPrev={() => setAnchorDate((date) => shiftWeek(date, -1))}
@@ -162,17 +165,17 @@ export default function HomePage() {
             <p>War room semanal</p>
           </header>
 
-          <article>
+          <article className="summary-item">
             <h2>Programado</h2>
             <strong>{`${totalProgramados.toFixed(1)} m³ | ${totalProgramadosPecas} pç`}</strong>
           </article>
 
-          <article>
+          <article className="summary-item">
             <h2>Realizado</h2>
             <strong>{`${totalRealizados.toFixed(1)} m³ | ${totalRealizadosPecas} pç`}</strong>
           </article>
 
-          <article>
+          <article className="summary-item">
             <h2>Percentual Geral</h2>
             <strong>{`${totalPercent}%`}</strong>
           </article>
