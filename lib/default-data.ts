@@ -5,7 +5,7 @@ export const sectorConfigs: SectorConfig[] = [
     key: "pcp",
     title: "PCP",
     siteUrl: "https://programacao-de-fabrica.vercel.app/",
-    frentes: ["Armação", "Concretagem Forma", "Concretagem Painel", "Concretagem Pista", "Acabamento"],
+    frentes: ["Armação", "Concretagem", "Acabamento"],
   },
   {
     key: "logistica",

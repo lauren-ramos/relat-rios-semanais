@@ -171,20 +171,15 @@ const normalizeLabel = (value: string): string =>
     .toLowerCase()
     .trim();
 
-const frenteKey = (value: string): string => normalizeLabel(value);
+const frenteKey = (value: string): string => {
+  const label = normalizeLabel(value);
+  return label.startsWith("concretagem") ? "concretagem" : label;
+};
 const mapSnapshotFrente = (rawLabel: string): { setor: SectorKey; frente: string } | null => {
   const label = normalizeLabel(rawLabel);
 
-  if (label === "concretagem formas" || label === "concretagem forma") {
-    return { setor: "pcp", frente: "Concretagem Forma" };
-  }
-
-  if (label === "concretagem painel") {
-    return { setor: "pcp", frente: "Concretagem Painel" };
-  }
-
-  if (label === "concretagem pista") {
-    return { setor: "pcp", frente: "Concretagem Pista" };
+  if (label.startsWith("concretagem")) {
+    return { setor: "pcp", frente: "Concretagem" };
   }
 
   if (label === "acabamento") {
@@ -1663,7 +1658,7 @@ export const loadMonthlySummary = async (
         .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
     }
 
-    if (hasSupabaseConfig && supabaseClient) {
+    if (preferredWeeks.length === 0 && hasSupabaseConfig && supabaseClient) {
       for (const schemaName of REPORT_SCHEMA_CANDIDATES) {
         const queryRef = tableRef(schemaName, WEEK_SUMMARY_TABLE);
         if (!queryRef) continue;

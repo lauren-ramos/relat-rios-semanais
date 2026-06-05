@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { SectorCard } from './SectorCard'
-import { WeekNavigation } from './WeekNavigation'
+import { SectorCard } from './sector-card'
+import { WeekNavigator } from './week-navigator'
+import { WeekRange } from '@/types/dashboard'
 import { useDashboardStore } from '@/lib/store'
 import { getMonthName } from '@/lib/utils'
 
@@ -47,6 +48,8 @@ export default function Dashboard() {
     }
   }
 
+  const weekRange: WeekRange = { start: new Date(), end: new Date() };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6">
       <div className="max-w-7xl mx-auto">
@@ -61,7 +64,7 @@ export default function Dashboard() {
         </div>
 
         {/* Navegação de Semanas */}
-        <WeekNavigation />
+        <WeekNavigator range={weekRange} onPrev={() => setSemana(Math.max(1, semanaAtual - 1))} onNext={() => setSemana(semanaAtual + 1)} />
 
         {/* Grid de Setores */}
         {carregando ? (
@@ -70,34 +73,30 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-            {dados && (
-              <>
-                <SectorCard
-                  titulo="PCP"
-                  programado={dados.pcp.programado}
-                  realizado={dados.pcp.realizado}
-                  percentual={dados.pcp.percentual}
-                  cor="from-blue-500 to-blue-600"
-                  url="https://programacao-de-fabrica.vercel.app/"
-                />
-                <SectorCard
-                  titulo="Logística"
-                  programado={dados.logistica.programado}
-                  realizado={dados.logistica.realizado}
-                  percentual={dados.logistica.percentual}
-                  cor="from-green-500 to-green-600"
-                  url="https://frota-web-2.vercel.app/dashboard"
-                />
-                <SectorCard
-                  titulo="RDO"
-                  programado={dados.obras.programado}
-                  realizado={dados.obras.realizado}
-                  percentual={dados.obras.percentual}
-                  cor="from-orange-500 to-orange-600"
-                  url="https://rdo-five.vercel.app/dashboard"
-                />
-              </>
-            )}
+            {dados && (() => {
+              const pcpConfig = { key: 'pcp' as const, title: 'PCP', siteUrl: 'https://programacao-de-fabrica.vercel.app/', frentes: ['Geral'] };
+              const logConfig = { key: 'logistica' as const, title: 'Logística', siteUrl: 'https://frota-web-2.vercel.app/dashboard', frentes: ['Geral'] };
+              const obrasConfig = { key: 'obras' as const, title: 'RDO', siteUrl: 'https://rdo-five.vercel.app/dashboard', frentes: ['Geral'] };
+
+              const rowsFor = (key: 'pcp' | 'logistica' | 'obras') => [
+                {
+                  setor: key,
+                  frente: 'Geral',
+                  programados: (dados as any)[key].programado,
+                  realizados: (dados as any)[key].realizado,
+                  programadosPecas: 0,
+                  realizadosPecas: 0,
+                },
+              ];
+
+              return (
+                <>
+                  <SectorCard config={pcpConfig} rows={rowsFor('pcp')} />
+                  <SectorCard config={logConfig} rows={rowsFor('logistica')} />
+                  <SectorCard config={obrasConfig} rows={rowsFor('obras')} />
+                </>
+              );
+            })()}
           </div>
         )}
       </div>
