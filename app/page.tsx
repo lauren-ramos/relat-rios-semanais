@@ -175,9 +175,23 @@ export default function HomePage() {
             <strong>{`${totalRealizados.toFixed(1)} m³ | ${totalRealizadosPecas} pç`}</strong>
           </article>
 
-          <article className="summary-item">
+          <article className="summary-item summary-item-percent">
             <h2>Percentual Geral</h2>
             <strong>{`${totalPercent}%`}</strong>
+            <div className="progress-track" role="presentation">
+              <div
+                className={`progress-fill ${
+                  totalProgramados <= 0
+                    ? "is-neutral"
+                    : totalPercent >= 90
+                      ? "is-good"
+                      : totalPercent >= 70
+                        ? "is-warn"
+                        : "is-bad"
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, totalPercent))}%` }}
+              />
+            </div>
           </article>
 
           <p className="status">{status}</p>

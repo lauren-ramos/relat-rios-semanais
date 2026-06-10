@@ -46,11 +46,20 @@ const ChartTooltip = ({
   );
 };
 
+const percentTone = (percent: number, hasProgram: boolean): string => {
+  if (!hasProgram) return "is-neutral";
+  if (percent >= 90) return "is-good";
+  if (percent >= 70) return "is-warn";
+  return "is-bad";
+};
+
 export const SectorCard = ({ config, rows }: SectorCardProps) => {
   const totalProgramados = rows.reduce((acc, row) => acc + row.programados, 0);
   const totalRealizados = rows.reduce((acc, row) => acc + row.realizados, 0);
   const totalProgramadosPecas = rows.reduce((acc, row) => acc + row.programadosPecas, 0);
   const totalRealizadosPecas = rows.reduce((acc, row) => acc + row.realizadosPecas, 0);
+  const percent = totalProgramados > 0 ? Math.round((totalRealizados / totalProgramados) * 100) : 0;
+  const tone = percentTone(percent, totalProgramados > 0);
 
   const chartData = rows.map((row) => {
     return {
@@ -64,7 +73,15 @@ export const SectorCard = ({ config, rows }: SectorCardProps) => {
 
   return (
     <a className="sector-card sector-card-link" href={config.siteUrl} target="_blank" rel="noreferrer">
-      <h2 className="sector-title">{config.title}</h2>
+      <div className="sector-card-head">
+        <h2 className="sector-title">{config.title}</h2>
+        <span className={`percent-pill ${tone}`}>{`${percent}%`}</span>
+      </div>
+
+      <div className="chart-legend">
+        <span className="legend-chip legend-programado">Programado</span>
+        <span className="legend-chip legend-realizado">Realizado</span>
+      </div>
 
       <div className="chart-shell">
         <ResponsiveContainer width="100%" height={250}>

@@ -10,6 +10,8 @@
   --blue: #2f6df6;
   --teal: #16a4b6;
   --amber: #f2b84b;
+  --green: #1f9d61;
+  --red: #e0524f;
   --shadow-soft: 0 16px 45px rgba(19, 35, 72, 0.12);
   --shadow-hover: 0 22px 54px rgba(19, 35, 72, 0.2);
   --radius-lg: 22px;
@@ -204,6 +206,40 @@ body::before {
   letter-spacing: -0.01em;
 }
 
+.summary-item-percent strong {
+  font-size: 26px;
+}
+
+.progress-track {
+  margin-top: 10px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(76, 96, 140, 0.16);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progress-fill.is-good {
+  background: linear-gradient(90deg, #25b873, var(--green));
+}
+
+.progress-fill.is-warn {
+  background: linear-gradient(90deg, #f6ca6e, var(--amber));
+}
+
+.progress-fill.is-bad {
+  background: linear-gradient(90deg, #ec716e, var(--red));
+}
+
+.progress-fill.is-neutral {
+  background: rgba(77, 91, 119, 0.35);
+}
+
 .status {
   margin: 0;
   color: var(--muted);
@@ -224,15 +260,33 @@ body::before {
 }
 
 .sector-card {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(170deg, rgba(255, 255, 255, 0.9), rgba(247, 250, 255, 0.82));
   border-radius: 16px;
-  padding: 10px 9px 10px;
+  padding: 12px 10px 10px;
   display: grid;
   gap: 8px;
   border: 1px solid var(--line);
   box-shadow: var(--shadow-soft);
   transition: transform 240ms ease, border-color 240ms ease, box-shadow 240ms ease, background-color 240ms ease;
   animation: fade-up 580ms ease both;
+}
+
+.sector-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--blue), var(--teal));
+  opacity: 0.55;
+  transition: opacity 240ms ease;
+}
+
+.sector-card-link:hover::before {
+  opacity: 1;
 }
 
 .sector-card-link {
@@ -255,12 +309,94 @@ body::before {
   animation-delay: 180ms;
 }
 
+.sector-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 0;
+}
+
 .sector-title {
   margin: 0;
-  text-align: center;
   font-size: 19px;
   font-weight: 700;
   color: #193157;
+}
+
+.percent-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  border: 1px solid transparent;
+  transition: transform 220ms ease;
+}
+
+.sector-card-link:hover .percent-pill {
+  transform: scale(1.06);
+}
+
+.percent-pill.is-good {
+  color: #0c6a3e;
+  background: rgba(31, 157, 97, 0.14);
+  border-color: rgba(31, 157, 97, 0.3);
+}
+
+.percent-pill.is-warn {
+  color: #8a6210;
+  background: rgba(242, 184, 75, 0.18);
+  border-color: rgba(242, 184, 75, 0.42);
+}
+
+.percent-pill.is-bad {
+  color: #9c2b29;
+  background: rgba(224, 82, 79, 0.13);
+  border-color: rgba(224, 82, 79, 0.32);
+}
+
+.percent-pill.is-neutral {
+  color: var(--muted);
+  background: rgba(77, 91, 119, 0.1);
+  border-color: rgba(77, 91, 119, 0.22);
+}
+
+.chart-legend {
+  display: flex;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.legend-chip::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.legend-programado::before {
+  background: var(--amber);
+}
+
+.legend-realizado::before {
+  background: #3f7cff;
 }
 
 .chart-shell {
@@ -373,7 +509,7 @@ body::before {
   font-weight: 700;
 }
 
-.monthly-panel-top span {
+.monthly-panel-top span:not(.percent-pill) {
   font-size: 12px;
   color: #455571;
   font-weight: 600;
@@ -425,6 +561,18 @@ body::before {
 
 .chart-tooltip span {
   font-size: 12px;
+}
+
+.summary-panel strong,
+.totals-grid strong,
+.percent-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-button:focus-visible,
+.sector-card-link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 @keyframes fade-up {

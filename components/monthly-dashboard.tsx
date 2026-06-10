@@ -118,11 +118,22 @@ export const MonthlyDashboard = ({ weeks, sectors, frentes, insights, monthLabel
                 };
               });
 
+              const percent =
+                monthly.programados > 0 ? Math.round((monthly.realizados / monthly.programados) * 100) : 0;
+              const tone =
+                monthly.programados <= 0
+                  ? "is-neutral"
+                  : percent >= 90
+                    ? "is-good"
+                    : percent >= 70
+                      ? "is-warn"
+                      : "is-bad";
+
               return (
                 <article className="monthly-panel-item" key={config.key}>
                   <div className="monthly-panel-top">
                     <h3>{config.title}</h3>
-                    <span>{`${formatNumber(monthly.programados)} m³ / ${formatNumber(monthly.realizados)} m³`}</span>
+                    <span className={`percent-pill ${tone}`}>{`${percent}%`}</span>
                   </div>
                   <div className="monthly-mini-chart">
                     <ResponsiveContainer width="100%" height={220}>
